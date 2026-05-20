@@ -1,0 +1,194 @@
+<!-- ================= NAVBAR ================= -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm mb-4">
+  <div class="container">
+    <a class="navbar-brand fw-bold text-warning" href="#"> 🛒 E-Shop DSI 2026 </a>
+
+    <div class="d-flex align-items-center">
+      <!-- Switch rôle -->
+      <div class="btn-group me-3">
+        <button
+          (click)="currentRole = 'client'"
+          [class.btn-primary]="currentRole === 'client'"
+          class="btn btn-outline-primary btn-sm"
+        >
+          Client
+        </button>
+
+        <button
+          (click)="currentRole = 'admin'"
+          [class.btn-primary]="currentRole === 'admin'"
+          class="btn btn-outline-primary btn-sm"
+        >
+          Vendeur
+        </button>
+      </div>
+
+      <!-- Panier -->
+      <div class="text-white small text-end">
+        <span class="d-block">{{ getCartCount() }} articles</span>
+        <span class="fw-bold text-success"> {{ getTotal() | number: '1.3-3' }} TND </span>
+      </div>
+
+      <button (click)="checkout()" class="btn btn-success btn-sm ms-3 rounded-pill">Valider</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= CONTAINER ================= -->
+<div class="container py-4">
+  <!-- HEADER -->
+  <div
+    class="d-flex justify-content-between align-items-center mb-5 bg-white p-4 rounded shadow-sm border-start border-primary border-5"
+  >
+    <div>
+      <h1 class="fw-bold text-primary mb-0">🛒 E-Shop DSI 2026</h1>
+      <p class="text-muted mb-0">{{ products.length }} produits en stock</p>
+    </div>
+
+    <div class="text-end">
+      <div class="badge bg-primary rounded-pill mb-2 px-3 py-2">{{ getCartCount() }} articles</div>
+      <h3 class="text-success fw-bold mb-0">{{ getTotal() | number: '1.3-3' }} TND</h3>
+    </div>
+  </div>
+
+  <!-- ================= ADMIN ================= -->
+  <div *ngIf="currentRole === 'admin'">
+    <h2 class="text-warning fw-bold mb-4">📦 Tableau de bord Vendeur</h2>
+
+    <div class="card border-0 shadow-sm bg-dark text-white mb-5">
+      <div class="card-body p-4">
+        <h4 class="fw-bold text-warning mb-4">
+          {{ isEditMode ? '📝 Modifier le Produit' : '🆕 Nouveau Produit' }}
+        </h4>
+
+        <form (ngSubmit)="saveProduct()" class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Nom</label>
+            <input class="form-control" [(ngModel)]="newProduct.name" name="name" required />
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">Prix</label>
+            <input
+              type="number"
+              class="form-control"
+              [(ngModel)]="newProduct.price"
+              name="price"
+              required
+            />
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">Stock</label>
+            <input
+              type="number"
+              class="form-control"
+              [(ngModel)]="newProduct.quantity"
+              name="quantity"
+              required
+            />
+          </div>
+
+          <div class="col-12">
+            <label class="form-label">Image URL</label>
+            <input class="form-control" [(ngModel)]="newProduct.imageUrl" name="imageUrl" />
+          </div>
+
+          <div class="col-12 text-end">
+            <button
+              type="button"
+              *ngIf="isEditMode"
+              (click)="resetForm()"
+              class="btn btn-outline-light me-2 rounded-pill"
+            >
+              Annuler
+            </button>
+
+            <button type="submit" class="btn btn-warning px-5 rounded-pill fw-bold">
+              {{ isEditMode ? 'Mettre à jour' : 'Enregistrer' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PRODUITS ================= -->
+  <div class="row g-4">
+    <div class="col-md-3" *ngFor="let p of products">
+      <div class="card h-100 shadow-sm border-0 position-relative">
+        <!-- Admin actions -->
+        <div *ngIf="currentRole === 'admin'" class="position-absolute top-0 end-0 m-2">
+          <button (click)="editProduct(p)" class="btn btn-light btn-sm rounded-circle me-1">
+            ✏️
+          </button>
+          <button (click)="deleteProduct(p.id!)" class="btn btn-danger btn-sm rounded-circle">
+            🗑️
+          </button>
+        </div>
+
+        <!-- Image -->
+        <img
+          [src]="p.imageUrl || 'https://via.placeholder.com/200'"
+          class="card-img-top p-3"
+          style="height: 220px; object-fit: contain; cursor: pointer"
+          (click)="openDetails(p)"
+        />
+
+        <!-- Body -->
+        <div class="card-body text-center d-flex flex-column">
+          <h5 class="fw-bold">{{ p.name }}</h5>
+
+          <p class="text-primary fw-bold fs-5">{{ p.price | number: '1.3-3' }} TND</p>
+
+          <button
+            *ngIf="currentRole === 'client'"
+            (click)="addProductToCart(p)"
+            class="btn btn-primary mt-auto rounded-pill"
+          >
+            Ajouter au panier
+          </button>
+
+          <button
+            *ngIf="currentRole === 'client'"
+            (click)="openDetails(p)"
+            class="btn btn-outline-dark mt-2 rounded-pill"
+          >
+            Voir détails
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL ================= -->
+  <div
+    class="modal fade show d-block"
+    *ngIf="selectedProduct"
+    style="background: rgba(0, 0, 0, 0.6)"
+  >
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title">{{ selectedProduct.name }}</h5>
+          <button class="btn-close btn-close-white" (click)="closeDetails()"></button>
+        </div>
+
+        <div class="modal-body text-center">
+          <img [src]="selectedProduct.imageUrl" class="img-fluid mb-3" style="max-height: 300px" />
+          <p class="text-muted">{{ selectedProduct.description }}</p>
+          <h4 class="text-success fw-bold">{{ selectedProduct.price | number: '1.3-3' }} TND</h4>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            class="btn btn-primary w-100 rounded-pill"
+            (click)="addProductToCart(selectedProduct); closeDetails()"
+          >
+            Ajouter au panier
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
